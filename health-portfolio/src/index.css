@@ -2,6 +2,66 @@
    Design tokens (original palette preserved; extra values are derived from it)
    ========================================================================== */
 
+@property --bg-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f8fafc;
+}
+
+@property --surface-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --text-primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1e293b;
+}
+
+@property --text-secondary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #64748b;
+}
+
+@property --accent-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0d9488;
+}
+
+@property --accent-light {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ccfbf1;
+}
+
+@property --accent-dark {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #087e73;
+}
+
+@property --accent-soft {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e6faf6;
+}
+
+@property --accent-ring {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgb(13 148 136 / 28%);
+}
+
+@property --border-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e2e8f0;
+}
+
 :root {
   /* Original brand colors */
   --bg-color: #f8fafc;
@@ -34,6 +94,17 @@
   /* Motion */
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --transition: 0.25s var(--ease);
+  transition:
+    --bg-color 900ms ease-in-out,
+    --surface-color 900ms ease-in-out,
+    --text-primary 900ms ease-in-out,
+    --text-secondary 900ms ease-in-out,
+    --accent-color 900ms ease-in-out,
+    --accent-light 900ms ease-in-out,
+    --accent-dark 900ms ease-in-out,
+    --accent-soft 900ms ease-in-out,
+    --accent-ring 900ms ease-in-out,
+    --border-color 900ms ease-in-out;
 
   /* Spacing scale */
   --space-1: 0.5rem;
@@ -42,6 +113,23 @@
   --space-4: 2rem;
   --space-5: 3rem;
   --space-6: 4.5rem;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-color: #0b1220;
+  --surface-color: #111c2f;
+  --text-primary: #e2e8f0;
+  --text-secondary: #a3b2c7;
+  --accent-color: #2dd4bf;
+  --accent-light: #123b3a;
+  --accent-dark: #99f6e4;
+  --accent-soft: color-mix(in srgb, var(--accent-light) 70%, var(--surface-color));
+  --accent-ring: color-mix(in srgb, var(--accent-color) 42%, transparent);
+  --border-color: #29384d;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.4);
 }
 
 /* ==========================================================================
@@ -116,7 +204,8 @@ header {
 }
 
 .nav-container {
-  max-width: var(--max-width);
+  width: 100%;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 0.85rem 1.5rem;
   display: flex;
@@ -148,10 +237,35 @@ header {
   object-fit: contain;
 }
 
+nav {
+  position: relative;
+  flex: 1;
+  margin-left: clamp(1rem, 3vw, 2.5rem);
+}
+
 nav ul {
+  position: relative;
+  z-index: 1;
   display: flex;
+  justify-content: space-between;
   gap: 0.35rem;
   list-style: none;
+}
+
+.nav-active-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--accent-light), var(--accent-soft));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-color) 18%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 220ms ease,
+    height 220ms ease;
 }
 
 nav a {
@@ -163,21 +277,48 @@ nav a {
   font-size: 0.925rem;
   padding: 0.5rem 0.85rem;
   border-radius: var(--radius-sm);
-  transition: color var(--transition), background-color var(--transition),
-    transform var(--transition);
+  transition: color var(--transition);
 }
 
 nav a:hover {
   color: var(--text-primary);
-  background-color: var(--accent-light);
-  transform: translateY(-1px);
 }
 
 nav a.active {
   color: var(--accent-dark);
-  background: linear-gradient(135deg, var(--accent-light), var(--accent-soft));
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-color) 18%, transparent);
+}
+
+.theme-toggle {
+  min-width: 2.8rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--surface-color);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  line-height: 1.5;
+  transition:
+    color var(--transition),
+    background-color var(--transition),
+    border-color var(--transition);
+}
+
+.theme-toggle:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-color);
+  color: var(--accent-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
+
+  .nav-active-indicator {
+    transition: none;
+  }
 }
 
 /* ==========================================================================
@@ -813,6 +954,11 @@ p a:hover {
   box-shadow: var(--shadow-accent);
 }
 
+:root[data-theme='dark'] .btn:not(.btn-outline),
+:root[data-theme='dark'] .admin-tab.active {
+  color: #042f2e;
+}
+
 .admin-error {
   margin-bottom: 1.25rem;
   padding: 0.85rem 1rem;
@@ -820,6 +966,13 @@ p a:hover {
   border-radius: var(--radius);
   background: #fff1f1;
   color: #9f1239;
+}
+
+:root[data-theme='dark'] .admin-error,
+:root[data-theme='dark'] .admin-delete {
+  border-color: #7f1d1d;
+  background: #450a0a;
+  color: #fecaca;
 }
 
 .auth-card {
@@ -834,6 +987,12 @@ p a:hover {
   border-radius: var(--radius);
   background: #effaf2;
   color: #166534;
+}
+
+:root[data-theme='dark'] .auth-success {
+  border-color: #166534;
+  background: #052e16;
+  color: #bbf7d0;
 }
 
 .auth-switch {
@@ -947,6 +1106,10 @@ footer {
   box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.6) inset;
 }
 
+:root[data-theme='dark'] footer {
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+
 footer a {
   color: var(--accent-color);
   font-weight: 500;
@@ -998,6 +1161,24 @@ footer a:hover {
 }
 
 /* Large phones / small tablets */
+@media (max-width: 1100px) and (min-width: 651px) {
+  .nav-container {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  nav {
+    flex: 0 0 100%;
+    margin-left: 0;
+  }
+
+  nav ul {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+}
+
 @media (max-width: 650px) {
   header {
     position: static; /* avoid a tall sticky header on small screens */
@@ -1007,6 +1188,12 @@ footer a:hover {
     flex-direction: column;
     gap: var(--space-2);
     padding: 1rem 1.25rem;
+  }
+
+  nav {
+    width: 100%;
+    flex: initial;
+    margin-left: 0;
   }
 
   nav ul {
