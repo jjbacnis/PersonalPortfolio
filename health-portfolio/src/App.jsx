@@ -7,6 +7,7 @@ import Services from './pages/Services';
 import References from './pages/References';
 import Contact from './pages/Contact';
 import Admin from './pages/Admin';
+import Auth from './pages/Auth';
 
 export default function App() {
   return (
@@ -21,6 +22,8 @@ export default function App() {
           <Route path="/references" element={<References />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/signup" element={<Auth mode="signup" />} />
+          <Route path="/signin" element={<Auth mode="signin" />} />
         </Routes>
         <footer>
           <div className="container">

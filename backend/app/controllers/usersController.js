@@ -1,11 +1,20 @@
 let UsersModel = require('../models/usersModel');
+let createError = require('http-errors');
 
 module.exports.processAdd = async function (req, res, next) {
     try {
-        let newUser = UsersModel(req.body);
+        if (!req.body || typeof req.body.email !== 'string' || typeof req.body.password !== 'string') {
+            return next(createError(400, 'Email and password are required.'));
+        }
+
+        let newUser = UsersModel({
+            firstName: req.body.firstName || req.body.firstname,
+            lastName: req.body.lastName || req.body.lastname,
+            email: req.body.email,
+            password: req.body.password
+        });
 
         let result = await UsersModel.create(newUser);
-        console.log(result);
 
         res.json(
             {
@@ -15,7 +24,6 @@ module.exports.processAdd = async function (req, res, next) {
             }
         );
     } catch (err) {
-        console.error(err);
         next(err);
     }
 };
@@ -53,11 +61,15 @@ module.exports.getByID = async function (req, res, next) {
 module.exports.processEdit = async function (req, res, next) {
     try {
         let userID = req.params.id;
-        let updatedUser = UsersModel(req.body);
+        let updatedUser = UsersModel({
+            firstName: req.body.firstName || req.body.firstname,
+            lastName: req.body.lastName || req.body.lastname,
+            email: req.body.email,
+            password: req.body.password
+        });
         updatedUser._id = userID;
 
-        let result = await UsersModel.updateOne({ _id: userID }, updatedUser);
-        console.log(result);
+        await UsersModel.updateOne({ _id: userID }, updatedUser);
 
         res.json({
             success: true,

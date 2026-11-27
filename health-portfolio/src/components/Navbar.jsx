@@ -48,6 +48,16 @@ export default function Navbar() {
                 Admin
               </Link>
             </li>
+            <li>
+              <Link to="/signup" className={isActive('/signup') ? 'active' : ''}>
+                Sign up
+              </Link>
+            </li>
+            <li>
+              <Link to="/signin" className={isActive('/signin') ? 'active' : ''}>
+                Sign in
+              </Link>
+            </li>
           </ul>
         </nav>
       </div>

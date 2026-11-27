@@ -822,6 +822,24 @@ p a:hover {
   color: #9f1239;
 }
 
+.auth-card {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.auth-success {
+  margin-bottom: 1.25rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #86c9a0;
+  border-radius: var(--radius);
+  background: #effaf2;
+  color: #166534;
+}
+
+.auth-switch {
+  margin-bottom: 0;
+}
+
 .admin-layout {
   display: grid;
   grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);

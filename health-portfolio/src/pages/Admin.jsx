@@ -4,8 +4,8 @@ const resources = {
   users: {
     label: 'Users',
     fields: [
-      { name: 'firstname', label: 'First name', required: true },
-      { name: 'lastname', label: 'Last name', required: true },
+      { name: 'firstName', label: 'First name', required: true },
+      { name: 'lastName', label: 'Last name', required: true },
       { name: 'email', label: 'Email', type: 'email', required: true },
       { name: 'password', label: 'Password', type: 'password', required: true },
     ],
@@ -61,7 +61,7 @@ export default function Admin() {
 
   const resource = resources[activeResource];
 
-  const API_URL = import.meta.env.VITE_API_URL || '';
+  const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '');
 
   async function request(path, options = {}) {
     const response = await fetch(`${API_URL}${path}`, {
