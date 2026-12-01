@@ -3,7 +3,13 @@ let mongoose = require("mongoose");
 let servicesModel = mongoose.Schema(
     {
         title: String,
-        description: String
+        description: String,
+        createdBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            required: true,
+            immutable: true
+        }
     }
 );
 

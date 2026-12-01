@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/authContextStore';
 
 const resources = {
   users: {
@@ -8,6 +10,7 @@ const resources = {
       { name: 'lastName', label: 'Last name', required: true },
       { name: 'email', label: 'Email', type: 'email', required: true },
       { name: 'password', label: 'Password', type: 'password', required: true },
+      { name: 'confirmPassword', label: 'Confirm password', type: 'password', required: true },
     ],
   },
   projects: {
@@ -52,6 +55,8 @@ function formatValue(field, value) {
 }
 
 export default function Admin() {
+  const { token, userId, logout } = useAuth();
+  const navigate = useNavigate();
   const [activeResource, setActiveResource] = useState('users');
   const [entries, setEntries] = useState([]);
   const [form, setForm] = useState({});
@@ -64,12 +69,27 @@ export default function Admin() {
   const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '');
 
   async function request(path, options = {}) {
+    if (!token) {
+      logout();
+      navigate('/signin', { replace: true });
+      throw new Error('Please sign in to continue.');
+    }
+
     const response = await fetch(`${API_URL}${path}`, {
-      headers: { 'Content-Type': 'application/json', ...options.headers },
       ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+        Authorization: `Bearer ${token}`,
+      },
     });
 
     const payload = await response.json().catch(() => ({}));
+
+    if (response.status === 401) {
+      logout();
+      navigate('/signin', { replace: true });
+    }
 
     if (!response.ok || payload.success === false) {
       throw new Error(payload.message || 'The backend request failed.');
@@ -108,7 +128,7 @@ export default function Admin() {
     setEditingId(getId(entry));
     setForm(resource.fields.reduce((values, field) => {
       let value = entry[field.name] ?? '';
-      if (field.name === 'password') value = '';
+      if (field.name === 'password' || field.name === 'confirmPassword') value = '';
       if (field.name === 'completion' && value) {
         value = new Date(value).toISOString().slice(0, 10);
       }
@@ -127,11 +147,16 @@ export default function Admin() {
     setError('');
 
     const body = { ...form };
-    if (activeResource === 'users' && editingId && !body.password) {
-      delete body.password;
-    }
 
     try {
+      if (activeResource === 'users' && (!editingId || body.password) && body.password !== body.confirmPassword) {
+        throw new Error('Passwords do not match.');
+      }
+      if (activeResource === 'users' && editingId && !body.password) {
+        delete body.password;
+        delete body.confirmPassword;
+      }
+
       if (editingId) {
         await request(`/api/${activeResource}/${editingId}`, {
           method: 'PUT',
@@ -196,12 +221,15 @@ export default function Admin() {
               <h2>{editingId ? `Edit ${resource.label.slice(0, -1)}` : `Add ${resource.label.slice(0, -1)}`}</h2>
               <form onSubmit={saveEntry}>
                 {resource.fields.map((field) => {
-                  const required = field.required && (!editingId || field.name !== 'password');
+                  const isPasswordField = activeResource === 'users'
+                    && (field.name === 'password' || field.name === 'confirmPassword');
+                  const required = field.required && (!editingId || !isPasswordField || Boolean(form.password));
                   const commonProps = {
                     id: `admin-${field.name}`,
                     name: field.name,
                     value: form[field.name] ?? '',
                     required,
+                    minLength: field.type === 'password' ? 6 : undefined,
                     onChange: (event) => setForm((current) => ({ ...current, [field.name]: event.target.value })),
                   };
                   return (
@@ -236,7 +264,7 @@ export default function Admin() {
                   <table className="admin-table">
                     <thead>
                       <tr>
-                        {resource.fields.filter((field) => field.name !== 'password').map((field) => (
+                        {resource.fields.filter((field) => field.name !== 'password' && field.name !== 'confirmPassword').map((field) => (
                           <th key={field.name}>{field.label}</th>
                         ))}
                         <th>Actions</th>
@@ -245,13 +273,19 @@ export default function Admin() {
                     <tbody>
                       {entries.map((entry) => (
                         <tr key={getId(entry)}>
-                          {resource.fields.filter((field) => field.name !== 'password').map((field) => (
+                          {resource.fields.filter((field) => field.name !== 'password' && field.name !== 'confirmPassword').map((field) => (
                             <td key={field.name}>{formatValue(field.name, entry[field.name])}</td>
                           ))}
                           <td>
                             <div className="admin-row-actions">
-                              <button type="button" className="admin-edit" onClick={() => startEditing(entry)}>Edit</button>
-                              <button type="button" className="admin-delete" onClick={() => deleteEntry(entry)}>Delete</button>
+                              {String(entry.createdBy) === userId ? (
+                                <>
+                                  <button type="button" className="admin-edit" onClick={() => startEditing(entry)}>Edit</button>
+                                  <button type="button" className="admin-delete" onClick={() => deleteEntry(entry)}>Delete</button>
+                                </>
+                              ) : (
+                                <span className="admin-read-only">Read only</span>
+                              )}
                             </div>
                           </td>
                         </tr>

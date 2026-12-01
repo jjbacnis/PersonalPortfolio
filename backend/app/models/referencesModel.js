@@ -6,7 +6,13 @@ let referencesModel =  mongoose.Schema(
         name: String,
         testimonial: String,
         position: String,
-        company: String
+        company: String,
+        createdBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            required: true,
+            immutable: true
+        }
     }
 );
  // Remove the _id field when returning a JSON response

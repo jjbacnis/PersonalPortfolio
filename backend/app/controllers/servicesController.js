@@ -1,8 +1,10 @@
 let ServicesModel = require('../models/servicesModel');
+let createError = require('http-errors');
 
 module.exports.processAdd = async function (req, res, next) {
     try {
         let newService = ServicesModel(req.body);
+        newService.createdBy = req.auth.sub;
 
         let result = await ServicesModel.create(newService);
         console.log(result);
@@ -56,12 +58,21 @@ module.exports.getByID = async function (req, res, next) {
 
 module.exports.processEdit = async function (req, res, next) {
     try {
-        let serviceID = req.params.id;
-        let updatedService = ServicesModel(req.body);
-        updatedService._id = serviceID; // Ensure the ID is set for the update operation
+        let service = await ServicesModel.findOne({
+            _id: req.params.id,
+            createdBy: req.auth.sub
+        });
+        if (!service) {
+            return next(createError(404, 'Service not found or not owned by current user.'));
+        }
 
-        let result = await ServicesModel.updateOne({_id: serviceID}, updatedService);
-        console.log(result);
+        const body = req.body || {};
+        for (const field of ['title', 'description']) {
+            if (Object.prototype.hasOwnProperty.call(body, field)) {
+                service[field] = body[field];
+            }
+        }
+        await service.save();
 
         res.json(
             {
@@ -77,8 +88,10 @@ module.exports.processEdit = async function (req, res, next) {
 
 module.exports.processDelete = async function (req, res, next) {
     try {
-        let result = await ServicesModel.deleteOne({_id: req.params.id});
-        console.log(result);
+        let result = await ServicesModel.deleteOne({
+            _id: req.params.id,
+            createdBy: req.auth.sub
+        });
 
         if (result.deletedCount > 0) {
             res.json(
@@ -88,8 +101,7 @@ module.exports.processDelete = async function (req, res, next) {
                 }
             );
         } else {
-            throw new Error("Service not found or already deleted."
-            );
+            return next(createError(404, 'Service not found or not owned by current user.'));
         }
     } catch (err) {
         console.log(err);

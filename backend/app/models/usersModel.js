@@ -19,6 +19,12 @@ const UserSchema = new Schema({
     salt: {
         type: String
     },
+    createdBy: {
+        type: Schema.Types.ObjectId,
+        ref: 'User',
+        required: true,
+        immutable: true
+    },
     created: {
         type: Date,
         default: Date.now,

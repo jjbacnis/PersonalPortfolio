@@ -1,15 +1,20 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../auth/authContextStore';
 
 export default function Navbar() {
   const location = useLocation();
+  const { isAuthenticated, logout, username } = useAuth();
   const navRef = useRef(null);
+  const accountMenuRef = useRef(null);
   const [indicator, setIndicator] = useState(null);
+  const [accountMenuPath, setAccountMenuPath] = useState(null);
   const [isDarkMode, setIsDarkMode] = useState(
     () => window.localStorage.getItem('portfolio-theme') === 'dark',
   );
 
   const isActive = (path) => location.pathname === path;
+  const isAccountMenuOpen = accountMenuPath === location.pathname;
 
   useLayoutEffect(() => {
     const theme = isDarkMode ? 'dark' : 'light';
@@ -19,7 +24,7 @@ export default function Navbar() {
 
   useLayoutEffect(() => {
     const nav = navRef.current;
-    const activeLink = nav?.querySelector('a[aria-current="page"]');
+    const activeLink = nav?.querySelector(':scope > ul > li > a[aria-current="page"]');
     if (!nav || !activeLink) {
       setIndicator(null);
       return undefined;
@@ -40,6 +45,27 @@ export default function Navbar() {
     window.addEventListener('resize', updateIndicator);
     return () => window.removeEventListener('resize', updateIndicator);
   }, [location.pathname]);
+
+  useEffect(() => {
+    function closeOnOutsideClick(event) {
+      if (!accountMenuRef.current?.contains(event.target)) {
+        setAccountMenuPath(null);
+      }
+    }
+
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') {
+        setAccountMenuPath(null);
+      }
+    }
+
+    document.addEventListener('mousedown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, []);
 
   return (
     <header>
@@ -89,21 +115,50 @@ export default function Navbar() {
                 Contact
               </Link>
             </li>
-            <li>
-              <Link to="/admin" className={isActive('/admin') ? 'active' : ''} aria-current={isActive('/admin') ? 'page' : undefined}>
-                Admin
-              </Link>
-            </li>
-            <li>
-              <Link to="/signup" className={isActive('/signup') ? 'active' : ''} aria-current={isActive('/signup') ? 'page' : undefined}>
-                Sign up
-              </Link>
-            </li>
-            <li>
-              <Link to="/signin" className={isActive('/signin') ? 'active' : ''} aria-current={isActive('/signin') ? 'page' : undefined}>
-                Sign in
-              </Link>
-            </li>
+            {!isAuthenticated && (
+              <li>
+                <Link to="/signup" className={isActive('/signup') ? 'active' : ''} aria-current={isActive('/signup') ? 'page' : undefined}>
+                  Sign up
+                </Link>
+              </li>
+            )}
+            {!isAuthenticated && (
+              <li>
+                <Link to="/signin" className={isActive('/signin') ? 'active' : ''} aria-current={isActive('/signin') ? 'page' : undefined}>
+                  Sign in
+                </Link>
+              </li>
+            )}
+            {isAuthenticated && (
+              <li className="account-menu" ref={accountMenuRef}>
+                <button
+                  type="button"
+                  className="account-menu-trigger"
+                  aria-haspopup="true"
+                  aria-expanded={isAccountMenuOpen}
+                  onClick={() => setAccountMenuPath(isAccountMenuOpen ? null : location.pathname)}
+                >
+                  {username || 'Account'}
+                  <span aria-hidden="true">{isAccountMenuOpen ? '▴' : '▾'}</span>
+                </button>
+                {isAccountMenuOpen && (
+                  <div className="account-dropdown">
+                    <Link to="/admin" onClick={() => setAccountMenuPath(null)}>
+                      Admin Dashboard
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuPath(null);
+                        logout();
+                      }}
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                )}
+              </li>
+            )}
             <li>
               <button
                 type="button"

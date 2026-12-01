@@ -311,6 +311,70 @@ nav a.active {
   color: var(--accent-dark);
 }
 
+.account-menu {
+  position: relative;
+}
+
+.account-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--surface-color);
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.925rem;
+  transition:
+    color var(--transition),
+    background-color var(--transition),
+    border-color var(--transition);
+}
+
+.account-menu-trigger:hover,
+.account-menu-trigger[aria-expanded='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent-color);
+  color: var(--accent-dark);
+}
+
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: 10;
+  min-width: 12rem;
+  padding: 0.4rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--surface-color);
+  box-shadow: var(--shadow-md);
+}
+
+.account-dropdown a,
+.account-dropdown button {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  text-decoration: none;
+}
+
+.account-dropdown a:hover,
+.account-dropdown button:hover {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     transition: none;
@@ -1080,6 +1144,11 @@ p a:hover {
   cursor: pointer;
   padding: 0.45rem 0.65rem;
   font-weight: 700;
+}
+
+.admin-read-only {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
 }
 
 .admin-edit {

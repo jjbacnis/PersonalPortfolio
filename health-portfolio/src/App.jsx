@@ -1,5 +1,7 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { useEffect } from 'react';
+import AuthProvider from './auth/AuthContext';
+import { useAuth } from './auth/authContextStore';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import About from './pages/About';
@@ -20,29 +22,42 @@ function ScrollToTop() {
   return null;
 }
 
+function ProtectedRoute({ children }) {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/signin" replace state={{ from: location }} />;
+  }
+
+  return children;
+}
+
 export default function App() {
   return (
     <Router>
-      <ScrollToTop />
-      <div className="app-container">
-        <Navbar />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/projects" element={<Projects />} />
-          <Route path="/services" element={<Services />} />
-          <Route path="/references" element={<References />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/signup" element={<Auth mode="signup" />} />
-          <Route path="/signin" element={<Auth mode="signin" />} />
-        </Routes>
-        <footer>
-          <div className="container">
-            <p>&copy; {new Date().getFullYear()} Health Informatics Portfolio. All rights reserved.</p>
-          </div>
-        </footer>
-      </div>
+      <AuthProvider>
+        <ScrollToTop />
+        <div className="app-container">
+          <Navbar />
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/projects" element={<Projects />} />
+            <Route path="/services" element={<Services />} />
+            <Route path="/references" element={<References />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+            <Route path="/signup" element={<Auth mode="signup" />} />
+            <Route path="/signin" element={<Auth mode="signin" />} />
+          </Routes>
+          <footer>
+            <div className="container">
+              <p>&copy; {new Date().getFullYear()} Health Informatics Portfolio. All rights reserved.</p>
+            </div>
+          </footer>
+        </div>
+      </AuthProvider>
     </Router>
   );
 }

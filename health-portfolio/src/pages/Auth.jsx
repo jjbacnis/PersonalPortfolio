@@ -1,15 +1,20 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/authContextStore';
 
 const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '');
 
 export default function Auth({ mode }) {
   const isSignup = mode === 'signup';
+  const { login } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
     email: '',
     password: '',
+    confirmPassword: '',
   });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -22,6 +27,10 @@ export default function Auth({ mode }) {
     setSubmitting(true);
 
     try {
+      if (isSignup && form.password !== form.confirmPassword) {
+        throw new Error('Passwords do not match.');
+      }
+
       const endpoint = isSignup ? '/api/users' : '/api/auth/signin';
       const body = isSignup
         ? form
@@ -38,14 +47,16 @@ export default function Auth({ mode }) {
       }
 
       if (isSignup) {
-        setSuccess('Your account has been created. You can now sign in.');
-        setForm({ firstName: '', lastName: '', email: '', password: '' });
+        navigate('/signin', {
+          replace: true,
+          state: { success: 'Your account has been created. Please sign in.' },
+        });
       } else {
         if (typeof payload.token !== 'string' || !payload.token) {
           throw new Error('The server did not return an authentication token.');
         }
-        window.localStorage.setItem('authToken', payload.token);
-        setSuccess('You are signed in. Your token has been saved in this browser.');
+        login(payload.token);
+        navigate(location.state?.from?.pathname || '/admin', { replace: true });
       }
     } catch (requestError) {
       setError(requestError.message);
@@ -126,6 +137,21 @@ export default function Auth({ mode }) {
                   required
                 />
               </div>
+              {isSignup && (
+                <div className="form-group">
+                  <label htmlFor="auth-confirm-password">Confirm password</label>
+                  <input
+                    id="auth-confirm-password"
+                    name="confirmPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength="6"
+                    value={form.confirmPassword}
+                    onChange={updateField}
+                    required
+                  />
+                </div>
+              )}
               <button type="submit" className="btn" disabled={submitting}>
                 {submitting ? 'Please wait...' : isSignup ? 'Create account' : 'Sign in'}
               </button>

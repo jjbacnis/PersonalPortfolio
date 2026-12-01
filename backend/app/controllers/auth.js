@@ -38,3 +38,44 @@ module.exports.signin = async function (req, res, next) {
         next(error);
     }
 };
+
+function authenticateToken(req, res, next, required) {
+    const authorization = req.get('authorization');
+    if (!authorization && !required) {
+        return next();
+    }
+
+    const match = typeof authorization === 'string'
+        ? authorization.match(/^Bearer\s+(.+)$/i)
+        : null;
+
+    if (!match) {
+        res.set('WWW-Authenticate', 'Bearer');
+        return next(createError(401, 'Authentication required.'));
+    }
+
+    if (!process.env.SECRETKEY) {
+        return next(createError(500, 'Authentication secret is not configured.'));
+    }
+
+    let payload;
+    try {
+        payload = jwt.verify(match[1], process.env.SECRETKEY, {
+            algorithms: ['HS512']
+        });
+    } catch (error) {
+        res.set('WWW-Authenticate', 'Bearer');
+        return next(createError(401, 'Invalid or expired authentication token.'));
+    }
+
+    req.auth = payload;
+    next();
+}
+
+module.exports.requireAuth = function (req, res, next) {
+    authenticateToken(req, res, next, true);
+};
+
+module.exports.optionalAuth = function (req, res, next) {
+    authenticateToken(req, res, next, false);
+};
