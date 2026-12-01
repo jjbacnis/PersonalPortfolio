@@ -13,10 +13,10 @@ Creating, editing, or deleting projects, references, or services requires
 user sign-up and read endpoints remain public. The frontend protects the Admin Dashboard,
 adds the token to its API requests, and signs users out when their token expires.
 
-New records store their creator's user ID, and the backend permits edits and deletes only
-when the signed-in user matches that ID. A public sign-up owns its own user record. Existing
-records without a stored creator remain readable but cannot be edited or deleted; creator
-ownership cannot be inferred retroactively.
+New records store their creator's user ID, and the backend permits edits and deletes when
+the signed-in user matches that ID or has the admin role. A public sign-up owns its own
+user record. Existing records without a stored creator remain readable but can only be
+edited or deleted by an admin; creator ownership cannot be inferred retroactively.
 
 During local development, the Vite server proxies `/api` requests to `http://localhost:3000`.
 Production builds use `VITE_API_URL` when the API is hosted on a different origin.

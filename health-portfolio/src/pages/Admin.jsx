@@ -44,6 +44,12 @@ function getId(entry) {
   return entry.id || entry._id;
 }
 
+function getCreatorId(entry) {
+  const creator = entry.createdBy;
+  if (typeof creator === 'string') return creator;
+  return creator?.id || creator?._id || '';
+}
+
 function formatValue(field, value) {
   if (!value) return '—';
   if (field === 'completion') {
@@ -55,7 +61,7 @@ function formatValue(field, value) {
 }
 
 export default function Admin() {
-  const { token, userId, logout } = useAuth();
+  const { token, userId, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const [activeResource, setActiveResource] = useState('users');
   const [entries, setEntries] = useState([]);
@@ -177,7 +183,12 @@ export default function Admin() {
 
   async function deleteEntry(entry) {
     const id = getId(entry);
-    if (!id || !window.confirm(`Delete this ${resource.label.toLowerCase().slice(0, -1)}?`)) return;
+    if (!id) return;
+    if (activeResource === 'users' && String(id) === String(userId)) {
+      navigate('/account/delete');
+      return;
+    }
+    if (!window.confirm(`Delete this ${resource.label.toLowerCase().slice(0, -1)}?`)) return;
     setError('');
     try {
       await request(`/api/${activeResource}/${id}`, { method: 'DELETE' });
@@ -192,7 +203,7 @@ export default function Admin() {
     <main className="admin-page">
       <section className="page-header">
         <div className="container">
-          <h1>Admin Dashboard</h1>
+          <h1>{isAdmin ? 'Admin Dashboard' : 'Dashboard'}</h1>
           <p className="lead">Create, review, edit, and delete portfolio records.</p>
         </div>
       </section>
@@ -243,6 +254,16 @@ export default function Admin() {
                     </div>
                   );
                 })}
+                {activeResource === 'users' && !editingId && isAdmin && (
+                  <label className="admin-role-toggle">
+                    <input
+                      type="checkbox"
+                      checked={form.admin === true}
+                      onChange={(event) => setForm((current) => ({ ...current, admin: event.target.checked }))}
+                    />
+                    <span>Add as admin?</span>
+                  </label>
+                )}
                 <div className="admin-form-actions">
                   <button type="submit" className="btn">{editingId ? 'Save changes' : `Add ${resource.label.slice(0, -1)}`}</button>
                   {editingId && <button type="button" className="btn btn-outline" onClick={resetForm}>Cancel</button>}
@@ -271,25 +292,33 @@ export default function Admin() {
                       </tr>
                     </thead>
                     <tbody>
-                      {entries.map((entry) => (
-                        <tr key={getId(entry)}>
-                          {resource.fields.filter((field) => field.name !== 'password' && field.name !== 'confirmPassword').map((field) => (
-                            <td key={field.name}>{formatValue(field.name, entry[field.name])}</td>
-                          ))}
-                          <td>
-                            <div className="admin-row-actions">
-                              {String(entry.createdBy) === userId ? (
-                                <>
-                                  <button type="button" className="admin-edit" onClick={() => startEditing(entry)}>Edit</button>
-                                  <button type="button" className="admin-delete" onClick={() => deleteEntry(entry)}>Delete</button>
-                                </>
-                              ) : (
-                                <span className="admin-read-only">Read only</span>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                      {entries.map((entry) => {
+                        const entryId = getId(entry);
+                        const isOwner = String(getCreatorId(entry)) === String(userId);
+                        const isOwnAccount = activeResource === 'users' && String(entryId) === String(userId);
+
+                        return (
+                          <tr key={entryId}>
+                            {resource.fields.filter((field) => field.name !== 'password' && field.name !== 'confirmPassword').map((field) => (
+                              <td key={field.name}>{formatValue(field.name, entry[field.name])}</td>
+                            ))}
+                            <td>
+                              <div className="admin-row-actions">
+                                {isAdmin || isOwner ? (
+                                  <>
+                                    <button type="button" className="admin-edit" onClick={() => startEditing(entry)}>Edit</button>
+                                    <button type="button" className="admin-delete" onClick={() => deleteEntry(entry)}>Delete</button>
+                                  </>
+                                ) : isOwnAccount ? (
+                                  <button type="button" className="admin-delete" onClick={() => deleteEntry(entry)}>Delete account</button>
+                                ) : (
+                                  <span className="admin-read-only">Read only</span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

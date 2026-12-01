@@ -4,7 +4,7 @@ import { useAuth } from '../auth/authContextStore';
 
 export default function Navbar() {
   const location = useLocation();
-  const { isAuthenticated, logout, username } = useAuth();
+  const { isAuthenticated, isAdmin, logout, username } = useAuth();
   const navRef = useRef(null);
   const accountMenuRef = useRef(null);
   const [indicator, setIndicator] = useState(null);
@@ -144,7 +144,7 @@ export default function Navbar() {
                 {isAccountMenuOpen && (
                   <div className="account-dropdown">
                     <Link to="/admin" onClick={() => setAccountMenuPath(null)}>
-                      Admin Dashboard
+                      {isAdmin ? 'Admin Dashboard' : 'Dashboard'}
                     </Link>
                     <button
                       type="button"

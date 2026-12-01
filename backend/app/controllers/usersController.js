@@ -11,12 +11,16 @@ module.exports.processAdd = async function (req, res, next) {
         if (req.body.password !== req.body.confirmPassword) {
             return next(createError(400, 'Passwords do not match.'));
         }
+        if (req.body.admin === true && req.auth?.admin !== true) {
+            return next(createError(403, 'Only admins can create admin users.'));
+        }
 
         let newUser = UsersModel({
             firstName: req.body.firstName || req.body.firstname,
             lastName: req.body.lastName || req.body.lastname,
             email: req.body.email,
-            password: req.body.password
+            password: req.body.password,
+            admin: req.auth?.admin === true && req.body.admin === true
         });
         newUser.createdBy = req.auth?.sub || newUser._id;
 
@@ -66,12 +70,13 @@ module.exports.getByID = async function (req, res, next) {
 
 module.exports.processEdit = async function (req, res, next) {
     try {
-        const user = await UsersModel.findOne({
-            _id: req.params.id,
-            createdBy: req.auth.sub
-        });
+        const query = { _id: req.params.id };
+        if (req.auth.admin !== true) {
+            query.createdBy = req.auth.sub;
+        }
+        const user = await UsersModel.findOne(query);
         if (!user) {
-            return next(createError(404, 'User not found or not owned by current user.'));
+            return next(createError(404, 'User not found or you are not allowed to edit it.'));
         }
 
         const body = req.body || {};
@@ -108,10 +113,12 @@ module.exports.processEdit = async function (req, res, next) {
 module.exports.processDelete = async function (req, res, next) {
     try {
         let userID = req.params.id;
-        let result = await UsersModel.deleteOne({
-            _id: userID,
-            createdBy: req.auth.sub
-        });
+        const query = { _id: userID };
+        const deletingOwnAccount = String(userID) === String(req.auth.sub);
+        if (req.auth.admin !== true && !deletingOwnAccount) {
+            query.createdBy = req.auth.sub;
+        }
+        let result = await UsersModel.deleteOne(query);
         console.log(result);
 
         if (result.deletedCount > 0) {
@@ -120,7 +127,7 @@ module.exports.processDelete = async function (req, res, next) {
                 message: "User Deleted Successfully",
             });
         } else {
-            return next(createError(404, 'User not found or not owned by current user.'));
+            return next(createError(404, 'User not found or you are not allowed to delete it.'));
         }
     } catch (err) {
         console.log(err);

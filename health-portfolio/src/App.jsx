@@ -11,6 +11,7 @@ import References from './pages/References';
 import Contact from './pages/Contact';
 import Admin from './pages/Admin';
 import Auth from './pages/Auth';
+import AccountDeletion from './pages/AccountDeletion';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -48,6 +49,7 @@ export default function App() {
             <Route path="/references" element={<References />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+            <Route path="/account/delete" element={<ProtectedRoute><AccountDeletion /></ProtectedRoute>} />
             <Route path="/signup" element={<Auth mode="signup" />} />
             <Route path="/signin" element={<Auth mode="signin" />} />
           </Routes>

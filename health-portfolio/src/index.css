@@ -671,6 +671,58 @@ p a:hover {
   background-color: var(--bg-color);
 }
 
+.project-placeholder {
+  display: flex;
+  min-height: 280px;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(40rem 18rem at 50% 0, var(--accent-soft), transparent 70%),
+    var(--bg-color);
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.public-list-status,
+.public-list-error {
+  grid-column: 1 / -1;
+  color: var(--text-secondary);
+}
+
+.public-list-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  color: #9f1239;
+}
+
+:root[data-theme='dark'] .public-list-error {
+  color: #fecaca;
+}
+
+.public-list-error .btn {
+  color: var(--text-primary);
+}
+
+.reference-role {
+  margin-bottom: 0.75rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.entity-attribution {
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.entity-attribution strong {
+  color: var(--text-primary);
+}
+
 .project-media:focus-visible {
   outline: 3px solid var(--accent-color);
   outline-offset: -3px;
@@ -1063,11 +1115,34 @@ p a:hover {
   margin-bottom: 0;
 }
 
+.account-deletion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.account-deletion-actions .btn-outline {
+  margin-left: 0;
+}
+
+.account-deletion-actions .admin-delete:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 .admin-layout {
   display: grid;
-  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(320px, 0.85fr) minmax(0, 1.7fr);
   gap: 1.5rem;
   align-items: start;
+}
+
+@media (min-width: 901px) {
+  .admin-page {
+    max-width: 1600px;
+    padding-inline: clamp(1.5rem, 4vw, 4rem);
+  }
 }
 
 .admin-form-card,
@@ -1085,6 +1160,23 @@ p a:hover {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+.admin-role-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.admin-role-toggle input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent-color);
+  cursor: pointer;
 }
 
 .admin-list-heading {

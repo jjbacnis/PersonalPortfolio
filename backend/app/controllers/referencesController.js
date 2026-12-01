@@ -24,7 +24,8 @@ module.exports.processAdd = async function (req, res, next) {
 // Controller function for retrieving the list of references
 module.exports.referencesList = async function (req, res, next) {
     try {
-        let list = await ReferencesModel.find({});
+        let list = await ReferencesModel.find({})
+            .populate('createdBy', 'firstName lastName');
 
         res.json(
             {
@@ -61,12 +62,13 @@ module.exports.getByID = async function (req, res, next) {
 // Controller function for updating a reference by ID
 module.exports.processEdit = async function (req, res, next) {
     try {
-        let reference = await ReferencesModel.findOne({
-            _id: req.params.id,
-            createdBy: req.auth.sub
-        });
+        const query = { _id: req.params.id };
+        if (req.auth.admin !== true) {
+            query.createdBy = req.auth.sub;
+        }
+        let reference = await ReferencesModel.findOne(query);
         if (!reference) {
-            return next(createError(404, 'Reference not found or not owned by current user.'));
+            return next(createError(404, 'Reference not found or you are not allowed to edit it.'));
         }
 
         const body = req.body || {};
@@ -92,10 +94,11 @@ module.exports.processEdit = async function (req, res, next) {
 // Controller function for deleting a reference by ID
 module.exports.processDelete = async function (req, res, next) {
     try {
-        let result = await ReferencesModel.deleteOne({
-            _id: req.params.id,
-            createdBy: req.auth.sub
-        });
+        const query = { _id: req.params.id };
+        if (req.auth.admin !== true) {
+            query.createdBy = req.auth.sub;
+        }
+        let result = await ReferencesModel.deleteOne(query);
 
         if (result.deletedCount > 0) {
             res.json(
@@ -105,7 +108,7 @@ module.exports.processDelete = async function (req, res, next) {
                 }
             );
         } else {
-            return next(createError(404, 'Reference not found or not owned by current user.'));
+            return next(createError(404, 'Reference not found or you are not allowed to delete it.'));
         }
     } catch (err) {
         console.log(err);

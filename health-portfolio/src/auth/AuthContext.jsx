@@ -75,6 +75,7 @@ export default function AuthProvider({ children }) {
       token,
       userId: claims?.sub || null,
       username: claims?.username || null,
+      isAdmin: claims?.admin === true,
       isAuthenticated: Boolean(token),
       login,
       logout,

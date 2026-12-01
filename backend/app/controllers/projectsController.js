@@ -23,7 +23,8 @@ module.exports.processAdd = async function (req, res, next) {
 
 module.exports.projectsList = async function (req, res, next) {
     try {
-        let list = await ProjectsModel.find({});
+        let list = await ProjectsModel.find({})
+            .populate('createdBy', 'firstName lastName');
 
         res.json(
             {
@@ -58,12 +59,13 @@ module.exports.getByID = async function (req, res, next) {
 
 module.exports.processEdit = async function (req, res, next) {
     try {
-        let project = await ProjectsModel.findOne({
-            _id: req.params.id,
-            createdBy: req.auth.sub
-        });
+        const query = { _id: req.params.id };
+        if (req.auth.admin !== true) {
+            query.createdBy = req.auth.sub;
+        }
+        let project = await ProjectsModel.findOne(query);
         if (!project) {
-            return next(createError(404, 'Project not found or not owned by current user.'));
+            return next(createError(404, 'Project not found or you are not allowed to edit it.'));
         }
 
         const body = req.body || {};
@@ -88,10 +90,11 @@ module.exports.processEdit = async function (req, res, next) {
 
 module.exports.processDelete = async function (req, res, next) {
     try {
-        let result = await ProjectsModel.deleteOne({
-            _id: req.params.id,
-            createdBy: req.auth.sub
-        });
+        const query = { _id: req.params.id };
+        if (req.auth.admin !== true) {
+            query.createdBy = req.auth.sub;
+        }
+        let result = await ProjectsModel.deleteOne(query);
 
         if (result.deletedCount > 0) {
             res.json(
@@ -101,7 +104,7 @@ module.exports.processDelete = async function (req, res, next) {
                 }
             );
         } else {
-            return next(createError(404, 'Project not found or not owned by current user.'));
+            return next(createError(404, 'Project not found or you are not allowed to delete it.'));
         }
     } catch (err) {
         console.log(err);

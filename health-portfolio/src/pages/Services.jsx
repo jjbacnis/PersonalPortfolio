@@ -1,4 +1,9 @@
+import AddedBy from '../components/AddedBy';
+import usePublicCollection from '../hooks/usePublicCollection';
+
 export default function Services() {
+  const { data: services, loading, error, retry } = usePublicCollection('services');
+
   return (
     <main>
       <section className="page-header">
@@ -11,30 +16,22 @@ export default function Services() {
       <section className="section">
         <div className="container">
           <div className="grid grid-3">
-            <div className="card">
-              <h3>EMR / EHR Support</h3>
-              <p>Assisting with workflow optimization, template standardization, and usability feedback for electronic health record systems.</p>
-            </div>
-            <div className="card">
-              <h3>Health Data Management</h3>
-              <p>Structuring, organizing, and analyzing healthcare datasets to ensure accuracy, accessibility, and high data utility.</p>
-            </div>
-            <div className="card">
-              <h3>Clinical Workflow Analysis</h3>
-              <p>Mapping clinical processes to highlight inefficiencies, reduce cognitive load for care teams, and streamline patient intake.</p>
-            </div>
-            <div className="card">
-              <h3>Digital Health Evaluation</h3>
-              <p>Evaluating digital tools and user interfaces from both patient and healthcare provider perspectives.</p>
-            </div>
-            <div className="card">
-              <h3>Collaborative Research</h3>
-              <p>Partnering with multidisciplinary teams to synthesize complex health data into clear, actionable findings.</p>
-            </div>
-            <div className="card">
-              <h3>Database Systems</h3>
-              <p>Assisting in relational database design, data model conceptualization, and structured health data querying.</p>
-            </div>
+            {loading ? (
+              <p className="public-list-status" role="status">Loading services...</p>
+            ) : error ? (
+              <div className="public-list-error" role="alert">
+                <p>{error}</p>
+                <button type="button" className="btn btn-outline" onClick={retry}>Try again</button>
+              </div>
+            ) : services.length === 0 ? (
+              <p className="public-list-status">No services are available yet.</p>
+            ) : services.map((service) => (
+              <article className="card" key={service.id || service._id || service.title}>
+                <h3>{service.title || 'Untitled service'}</h3>
+                {service.description && <p>{service.description}</p>}
+                <AddedBy creator={service.createdBy} />
+              </article>
+            ))}
           </div>
         </div>
       </section>
