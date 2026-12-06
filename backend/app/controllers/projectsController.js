@@ -1,8 +1,10 @@
 let ProjectsModel = require('../models/projectsModel');
+let createError = require('http-errors');
 
 module.exports.processAdd = async function (req, res, next) {
     try {
         let newProject = ProjectsModel(req.body);
+        newProject.createdBy = req.auth.sub;
 
         let result = await ProjectsModel.create(newProject);
         console.log(result);
@@ -21,7 +23,8 @@ module.exports.processAdd = async function (req, res, next) {
 
 module.exports.projectsList = async function (req, res, next) {
     try {
-        let list = await ProjectsModel.find({});
+        let list = await ProjectsModel.find({})
+            .populate('createdBy', 'firstName lastName');
 
         res.json(
             {
@@ -56,12 +59,22 @@ module.exports.getByID = async function (req, res, next) {
 
 module.exports.processEdit = async function (req, res, next) {
     try {
-        let projectID = req.params.id;
-        let updatedProject = ProjectsModel(req.body);
-        updatedProject._id = projectID; // Ensure the ID is set for the update operation
+        const query = { _id: req.params.id };
+        if (req.auth.admin !== true) {
+            query.createdBy = req.auth.sub;
+        }
+        let project = await ProjectsModel.findOne(query);
+        if (!project) {
+            return next(createError(404, 'Project not found or you are not allowed to edit it.'));
+        }
 
-        let result = await ProjectsModel.updateOne({_id: projectID}, updatedProject);
-        console.log(result);
+        const body = req.body || {};
+        for (const field of ['title', 'completion', 'description', 'image']) {
+            if (Object.prototype.hasOwnProperty.call(body, field)) {
+                project[field] = body[field];
+            }
+        }
+        await project.save();
 
         res.json(
             {
@@ -77,8 +90,11 @@ module.exports.processEdit = async function (req, res, next) {
 
 module.exports.processDelete = async function (req, res, next) {
     try {
-        let result = await ProjectsModel.deleteOne({_id: req.params.id});
-        console.log(result);
+        const query = { _id: req.params.id };
+        if (req.auth.admin !== true) {
+            query.createdBy = req.auth.sub;
+        }
+        let result = await ProjectsModel.deleteOne(query);
 
         if (result.deletedCount > 0) {
             res.json(
@@ -88,8 +104,7 @@ module.exports.processDelete = async function (req, res, next) {
                 }
             );
         } else {
-            throw new Error("Project not found or already deleted."
-            );
+            return next(createError(404, 'Project not found or you are not allowed to delete it.'));
         }
     } catch (err) {
         console.log(err);

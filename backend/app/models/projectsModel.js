@@ -5,7 +5,13 @@ let projectsModel = mongoose.Schema(
         title: String,
         completion: Date,
         description: String,
-        image: String
+        image: String,
+        createdBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            required: true,
+            immutable: true
+        }
     },
     {
         collection: "projects",

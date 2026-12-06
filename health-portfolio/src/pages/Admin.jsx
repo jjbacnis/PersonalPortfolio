@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/authContextStore';
 
 const resources = {
   users: {
     label: 'Users',
     fields: [
-      { name: 'firstname', label: 'First name', required: true },
-      { name: 'lastname', label: 'Last name', required: true },
+      { name: 'firstName', label: 'First name', required: true },
+      { name: 'lastName', label: 'Last name', required: true },
       { name: 'email', label: 'Email', type: 'email', required: true },
       { name: 'password', label: 'Password', type: 'password', required: true },
+      { name: 'confirmPassword', label: 'Confirm password', type: 'password', required: true },
     ],
   },
   projects: {
@@ -41,6 +44,12 @@ function getId(entry) {
   return entry.id || entry._id;
 }
 
+function getCreatorId(entry) {
+  const creator = entry.createdBy;
+  if (typeof creator === 'string') return creator;
+  return creator?.id || creator?._id || '';
+}
+
 function formatValue(field, value) {
   if (!value) return '—';
   if (field === 'completion') {
@@ -52,6 +61,8 @@ function formatValue(field, value) {
 }
 
 export default function Admin() {
+  const { token, userId, isAdmin, logout } = useAuth();
+  const navigate = useNavigate();
   const [activeResource, setActiveResource] = useState('users');
   const [entries, setEntries] = useState([]);
   const [form, setForm] = useState({});
@@ -61,15 +72,30 @@ export default function Admin() {
 
   const resource = resources[activeResource];
 
-  const API_URL = import.meta.env.VITE_API_URL || '';
+  const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '');
 
   async function request(path, options = {}) {
+    if (!token) {
+      logout();
+      navigate('/signin', { replace: true });
+      throw new Error('Please sign in to continue.');
+    }
+
     const response = await fetch(`${API_URL}${path}`, {
-      headers: { 'Content-Type': 'application/json', ...options.headers },
       ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+        Authorization: `Bearer ${token}`,
+      },
     });
 
     const payload = await response.json().catch(() => ({}));
+
+    if (response.status === 401) {
+      logout();
+      navigate('/signin', { replace: true });
+    }
 
     if (!response.ok || payload.success === false) {
       throw new Error(payload.message || 'The backend request failed.');
@@ -108,7 +134,7 @@ export default function Admin() {
     setEditingId(getId(entry));
     setForm(resource.fields.reduce((values, field) => {
       let value = entry[field.name] ?? '';
-      if (field.name === 'password') value = '';
+      if (field.name === 'password' || field.name === 'confirmPassword') value = '';
       if (field.name === 'completion' && value) {
         value = new Date(value).toISOString().slice(0, 10);
       }
@@ -127,11 +153,16 @@ export default function Admin() {
     setError('');
 
     const body = { ...form };
-    if (activeResource === 'users' && editingId && !body.password) {
-      delete body.password;
-    }
 
     try {
+      if (activeResource === 'users' && (!editingId || body.password) && body.password !== body.confirmPassword) {
+        throw new Error('Passwords do not match.');
+      }
+      if (activeResource === 'users' && editingId && !body.password) {
+        delete body.password;
+        delete body.confirmPassword;
+      }
+
       if (editingId) {
         await request(`/api/${activeResource}/${editingId}`, {
           method: 'PUT',
@@ -152,7 +183,12 @@ export default function Admin() {
 
   async function deleteEntry(entry) {
     const id = getId(entry);
-    if (!id || !window.confirm(`Delete this ${resource.label.toLowerCase().slice(0, -1)}?`)) return;
+    if (!id) return;
+    if (activeResource === 'users' && String(id) === String(userId)) {
+      navigate('/account/delete');
+      return;
+    }
+    if (!window.confirm(`Delete this ${resource.label.toLowerCase().slice(0, -1)}?`)) return;
     setError('');
     try {
       await request(`/api/${activeResource}/${id}`, { method: 'DELETE' });
@@ -167,7 +203,7 @@ export default function Admin() {
     <main className="admin-page">
       <section className="page-header">
         <div className="container">
-          <h1>Admin Dashboard</h1>
+          <h1>{isAdmin ? 'Admin Dashboard' : 'Dashboard'}</h1>
           <p className="lead">Create, review, edit, and delete portfolio records.</p>
         </div>
       </section>
@@ -196,12 +232,15 @@ export default function Admin() {
               <h2>{editingId ? `Edit ${resource.label.slice(0, -1)}` : `Add ${resource.label.slice(0, -1)}`}</h2>
               <form onSubmit={saveEntry}>
                 {resource.fields.map((field) => {
-                  const required = field.required && (!editingId || field.name !== 'password');
+                  const isPasswordField = activeResource === 'users'
+                    && (field.name === 'password' || field.name === 'confirmPassword');
+                  const required = field.required && (!editingId || !isPasswordField || Boolean(form.password));
                   const commonProps = {
                     id: `admin-${field.name}`,
                     name: field.name,
                     value: form[field.name] ?? '',
                     required,
+                    minLength: field.type === 'password' ? 6 : undefined,
                     onChange: (event) => setForm((current) => ({ ...current, [field.name]: event.target.value })),
                   };
                   return (
@@ -215,6 +254,16 @@ export default function Admin() {
                     </div>
                   );
                 })}
+                {activeResource === 'users' && !editingId && isAdmin && (
+                  <label className="admin-role-toggle">
+                    <input
+                      type="checkbox"
+                      checked={form.admin === true}
+                      onChange={(event) => setForm((current) => ({ ...current, admin: event.target.checked }))}
+                    />
+                    <span>Add as admin?</span>
+                  </label>
+                )}
                 <div className="admin-form-actions">
                   <button type="submit" className="btn">{editingId ? 'Save changes' : `Add ${resource.label.slice(0, -1)}`}</button>
                   {editingId && <button type="button" className="btn btn-outline" onClick={resetForm}>Cancel</button>}
@@ -236,26 +285,40 @@ export default function Admin() {
                   <table className="admin-table">
                     <thead>
                       <tr>
-                        {resource.fields.filter((field) => field.name !== 'password').map((field) => (
+                        {resource.fields.filter((field) => field.name !== 'password' && field.name !== 'confirmPassword').map((field) => (
                           <th key={field.name}>{field.label}</th>
                         ))}
                         <th>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {entries.map((entry) => (
-                        <tr key={getId(entry)}>
-                          {resource.fields.filter((field) => field.name !== 'password').map((field) => (
-                            <td key={field.name}>{formatValue(field.name, entry[field.name])}</td>
-                          ))}
-                          <td>
-                            <div className="admin-row-actions">
-                              <button type="button" className="admin-edit" onClick={() => startEditing(entry)}>Edit</button>
-                              <button type="button" className="admin-delete" onClick={() => deleteEntry(entry)}>Delete</button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                      {entries.map((entry) => {
+                        const entryId = getId(entry);
+                        const isOwner = String(getCreatorId(entry)) === String(userId);
+                        const isOwnAccount = activeResource === 'users' && String(entryId) === String(userId);
+
+                        return (
+                          <tr key={entryId}>
+                            {resource.fields.filter((field) => field.name !== 'password' && field.name !== 'confirmPassword').map((field) => (
+                              <td key={field.name}>{formatValue(field.name, entry[field.name])}</td>
+                            ))}
+                            <td>
+                              <div className="admin-row-actions">
+                                {isAdmin || isOwner ? (
+                                  <>
+                                    <button type="button" className="admin-edit" onClick={() => startEditing(entry)}>Edit</button>
+                                    <button type="button" className="admin-delete" onClick={() => deleteEntry(entry)}>Delete</button>
+                                  </>
+                                ) : isOwnAccount ? (
+                                  <button type="button" className="admin-delete" onClick={() => deleteEntry(entry)}>Delete account</button>
+                                ) : (
+                                  <span className="admin-read-only">Read only</span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

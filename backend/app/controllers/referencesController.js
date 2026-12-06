@@ -1,9 +1,11 @@
 let ReferencesModel = require("../models/referencesModel");
+let createError = require('http-errors');
 
 // Controller function for adding a new reference
 module.exports.processAdd = async function (req, res, next) {
     try {
         let newReference = ReferencesModel(req.body);
+        newReference.createdBy = req.auth.sub;
 
         let result = await ReferencesModel.create(newReference);
         console.log("Reference added successfully:", result);
@@ -22,7 +24,8 @@ module.exports.processAdd = async function (req, res, next) {
 // Controller function for retrieving the list of references
 module.exports.referencesList = async function (req, res, next) {
     try {
-        let list = await ReferencesModel.find({});
+        let list = await ReferencesModel.find({})
+            .populate('createdBy', 'firstName lastName');
 
         res.json(
             {
@@ -59,12 +62,22 @@ module.exports.getByID = async function (req, res, next) {
 // Controller function for updating a reference by ID
 module.exports.processEdit = async function (req, res, next) {
     try {
-        let referenceID = req.params.id;
-        let updatedReference = ReferencesModel(req.body);
-        updatedReference._id = referenceID; // Ensure the ID is set for the update operation
+        const query = { _id: req.params.id };
+        if (req.auth.admin !== true) {
+            query.createdBy = req.auth.sub;
+        }
+        let reference = await ReferencesModel.findOne(query);
+        if (!reference) {
+            return next(createError(404, 'Reference not found or you are not allowed to edit it.'));
+        }
 
-        let result = await ReferencesModel.updateOne({ _id: referenceID }, updatedReference);
-        console.log(result);
+        const body = req.body || {};
+        for (const field of ['name', 'testimonial', 'position', 'company']) {
+            if (Object.prototype.hasOwnProperty.call(body, field)) {
+                reference[field] = body[field];
+            }
+        }
+        await reference.save();
 
         res.json(
             {
@@ -81,8 +94,11 @@ module.exports.processEdit = async function (req, res, next) {
 // Controller function for deleting a reference by ID
 module.exports.processDelete = async function (req, res, next) {
     try {
-        let result = await ReferencesModel.deleteOne({_id: req.params.id});
-        console.log(result);
+        const query = { _id: req.params.id };
+        if (req.auth.admin !== true) {
+            query.createdBy = req.auth.sub;
+        }
+        let result = await ReferencesModel.deleteOne(query);
 
         if (result.deletedCount > 0) {
             res.json(
@@ -92,8 +108,7 @@ module.exports.processDelete = async function (req, res, next) {
                 }
             );
         } else {
-            throw new Error("Reference not found or already deleted."
-            );
+            return next(createError(404, 'Reference not found or you are not allowed to delete it.'));
         }
     } catch (err) {
         console.log(err);

@@ -1,8 +1,10 @@
 let ServicesModel = require('../models/servicesModel');
+let createError = require('http-errors');
 
 module.exports.processAdd = async function (req, res, next) {
     try {
         let newService = ServicesModel(req.body);
+        newService.createdBy = req.auth.sub;
 
         let result = await ServicesModel.create(newService);
         console.log(result);
@@ -21,7 +23,8 @@ module.exports.processAdd = async function (req, res, next) {
 
 module.exports.servicesList = async function (req, res, next) {
     try {
-        let list = await ServicesModel.find({});
+        let list = await ServicesModel.find({})
+            .populate('createdBy', 'firstName lastName');
 
         res.json(
             {
@@ -56,12 +59,22 @@ module.exports.getByID = async function (req, res, next) {
 
 module.exports.processEdit = async function (req, res, next) {
     try {
-        let serviceID = req.params.id;
-        let updatedService = ServicesModel(req.body);
-        updatedService._id = serviceID; // Ensure the ID is set for the update operation
+        const query = { _id: req.params.id };
+        if (req.auth.admin !== true) {
+            query.createdBy = req.auth.sub;
+        }
+        let service = await ServicesModel.findOne(query);
+        if (!service) {
+            return next(createError(404, 'Service not found or you are not allowed to edit it.'));
+        }
 
-        let result = await ServicesModel.updateOne({_id: serviceID}, updatedService);
-        console.log(result);
+        const body = req.body || {};
+        for (const field of ['title', 'description']) {
+            if (Object.prototype.hasOwnProperty.call(body, field)) {
+                service[field] = body[field];
+            }
+        }
+        await service.save();
 
         res.json(
             {
@@ -77,8 +90,11 @@ module.exports.processEdit = async function (req, res, next) {
 
 module.exports.processDelete = async function (req, res, next) {
     try {
-        let result = await ServicesModel.deleteOne({_id: req.params.id});
-        console.log(result);
+        const query = { _id: req.params.id };
+        if (req.auth.admin !== true) {
+            query.createdBy = req.auth.sub;
+        }
+        let result = await ServicesModel.deleteOne(query);
 
         if (result.deletedCount > 0) {
             res.json(
@@ -88,8 +104,7 @@ module.exports.processDelete = async function (req, res, next) {
                 }
             );
         } else {
-            throw new Error("Service not found or already deleted."
-            );
+            return next(createError(404, 'Service not found or you are not allowed to delete it.'));
         }
     } catch (err) {
         console.log(err);
