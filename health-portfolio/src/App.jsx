@@ -50,8 +50,8 @@ export default function App() {
             <Route path="/contact" element={<Contact />} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
             <Route path="/account/delete" element={<ProtectedRoute><AccountDeletion /></ProtectedRoute>} />
-            <Route path="/signup" element={<Auth mode="signup" />} />
             <Route path="/signin" element={<Auth mode="signin" />} />
+            <Route path="/signup" element={<Auth mode="signup" />} />
           </Routes>
           <footer>
             <div className="container">

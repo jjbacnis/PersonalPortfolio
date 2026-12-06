@@ -117,15 +117,15 @@ export default function Navbar() {
             </li>
             {!isAuthenticated && (
               <li>
-                <Link to="/signup" className={isActive('/signup') ? 'active' : ''} aria-current={isActive('/signup') ? 'page' : undefined}>
-                  Sign up
+                <Link to="/signin" className={isActive('/signin') ? 'active' : ''} aria-current={isActive('/signin') ? 'page' : undefined}>
+                  Sign in
                 </Link>
               </li>
             )}
             {!isAuthenticated && (
               <li>
-                <Link to="/signin" className={isActive('/signin') ? 'active' : ''} aria-current={isActive('/signin') ? 'page' : undefined}>
-                  Sign in
+                <Link to="/signup" className={isActive('/signup') ? 'active' : ''} aria-current={isActive('/signup') ? 'page' : undefined}>
+                  Sign up
                 </Link>
               </li>
             )}
