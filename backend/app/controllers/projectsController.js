@@ -1,5 +1,6 @@
 let ProjectsModel = require('../models/projectsModel');
 let createError = require('http-errors');
+let imagesController = require('./imagesController');
 
 module.exports.processAdd = async function (req, res, next) {
     try {
@@ -68,6 +69,7 @@ module.exports.processEdit = async function (req, res, next) {
             return next(createError(404, 'Project not found or you are not allowed to edit it.'));
         }
 
+        const previousImage = project.image;
         const body = req.body || {};
         for (const field of ['title', 'completion', 'description', 'image']) {
             if (Object.prototype.hasOwnProperty.call(body, field)) {
@@ -75,6 +77,11 @@ module.exports.processEdit = async function (req, res, next) {
             }
         }
         await project.save();
+
+        // If the image was replaced or removed, clean up the old uploaded file.
+        if (previousImage && previousImage !== project.image) {
+            await imagesController.deleteByUrl(previousImage);
+        }
 
         res.json(
             {
@@ -94,9 +101,10 @@ module.exports.processDelete = async function (req, res, next) {
         if (req.auth.admin !== true) {
             query.createdBy = req.auth.sub;
         }
-        let result = await ProjectsModel.deleteOne(query);
+        let project = await ProjectsModel.findOneAndDelete(query);
 
-        if (result.deletedCount > 0) {
+        if (project) {
+            await imagesController.deleteByUrl(project.image);
             res.json(
                 {
                     success: true,

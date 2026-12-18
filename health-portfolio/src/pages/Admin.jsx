@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/authContextStore';
+import ImageUploadField from '../components/ImageUploadField';
+import resolveImageUrl from '../utils/imageUrl';
 
 const resources = {
   users: {
@@ -19,7 +21,7 @@ const resources = {
       { name: 'title', label: 'Title', required: true },
       { name: 'completion', label: 'Completion date', type: 'date' },
       { name: 'description', label: 'Description', type: 'textarea', required: true },
-      { name: 'image', label: 'Image URL' },
+      { name: 'image', label: 'Image', type: 'image' },
     ],
   },
   services: {
@@ -69,6 +71,7 @@ export default function Admin() {
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [imageUploading, setImageUploading] = useState(false);
 
   const resource = resources[activeResource];
 
@@ -102,6 +105,35 @@ export default function Admin() {
     }
 
     return payload;
+  }
+
+  // Upload an image file to the API and resolve to the URL it is stored under.
+  // Uses multipart/form-data, so the browser must set the Content-Type (with its boundary) itself.
+  async function uploadImage(file) {
+    if (!token) {
+      logout();
+      navigate('/signin', { replace: true });
+      throw new Error('Please sign in to continue.');
+    }
+
+    const body = new FormData();
+    body.append('image', file);
+
+    const response = await fetch(`${API_URL}/api/images`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body,
+    });
+    const payload = await response.json().catch(() => ({}));
+
+    if (response.status === 401) {
+      logout();
+      navigate('/signin', { replace: true });
+    }
+    if (!response.ok || payload.success === false || !payload.data?.url) {
+      throw new Error(payload.message || 'The image could not be uploaded.');
+    }
+    return payload.data.url;
   }
 
   async function loadEntries(resourceName = activeResource) {
@@ -232,6 +264,19 @@ export default function Admin() {
               <h2>{editingId ? `Edit ${resource.label.slice(0, -1)}` : `Add ${resource.label.slice(0, -1)}`}</h2>
               <form onSubmit={saveEntry}>
                 {resource.fields.map((field) => {
+                  if (field.type === 'image') {
+                    return (
+                      <ImageUploadField
+                        key={field.name}
+                        id={`admin-${field.name}`}
+                        label={field.label}
+                        value={form[field.name] ?? ''}
+                        onChange={(url) => setForm((current) => ({ ...current, [field.name]: url }))}
+                        onUpload={uploadImage}
+                        onBusyChange={setImageUploading}
+                      />
+                    );
+                  }
                   const isPasswordField = activeResource === 'users'
                     && (field.name === 'password' || field.name === 'confirmPassword');
                   const required = field.required && (!editingId || !isPasswordField || Boolean(form.password));
@@ -265,7 +310,7 @@ export default function Admin() {
                   </label>
                 )}
                 <div className="admin-form-actions">
-                  <button type="submit" className="btn">{editingId ? 'Save changes' : `Add ${resource.label.slice(0, -1)}`}</button>
+                  <button type="submit" className="btn" disabled={imageUploading}>{editingId ? 'Save changes' : `Add ${resource.label.slice(0, -1)}`}</button>
                   {editingId && <button type="button" className="btn btn-outline" onClick={resetForm}>Cancel</button>}
                 </div>
               </form>
@@ -300,7 +345,13 @@ export default function Admin() {
                         return (
                           <tr key={entryId}>
                             {resource.fields.filter((field) => field.name !== 'password' && field.name !== 'confirmPassword').map((field) => (
-                              <td key={field.name}>{formatValue(field.name, entry[field.name])}</td>
+                              <td key={field.name}>
+                                {field.type === 'image' && entry[field.name] ? (
+                                  <img className="admin-thumb" src={resolveImageUrl(entry[field.name])} alt="" loading="lazy" />
+                                ) : (
+                                  formatValue(field.name, entry[field.name])
+                                )}
+                              </td>
                             ))}
                             <td>
                               <div className="admin-row-actions">

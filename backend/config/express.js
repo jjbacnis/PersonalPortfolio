@@ -10,6 +10,7 @@ var projectsRouter = require('../app/routers/projectsRouter.js');
 var servicesRouter = require('../app/routers/servicesRouter.js');
 var usersRouter = require('../app/routers/usersRouter.js');
 var authRouter = require('../app/routers/auth.js');
+var imagesRouter = require('../app/routers/imagesRouter.js');
 
 const app = express();
 app.use(cors({
@@ -26,6 +27,7 @@ app.use('/api/projects', projectsRouter);
 app.use('/api/services', servicesRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/images', imagesRouter);
 
 
 // catch 404 and forward to error handler

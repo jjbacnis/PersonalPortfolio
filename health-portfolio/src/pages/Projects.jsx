@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AddedBy from '../components/AddedBy';
 import usePublicCollection from '../hooks/usePublicCollection';
+import resolveImageUrl from '../utils/imageUrl';
 
 export default function Projects() {
   const [selectedImage, setSelectedImage] = useState(null);
@@ -49,7 +50,7 @@ export default function Projects() {
               <p className="public-list-status">No projects are available yet.</p>
             ) : projects.map((project) => {
               const title = project.title || 'Untitled project';
-              const image = project.image ? { src: project.image, alt: title } : null;
+              const image = project.image ? { src: resolveImageUrl(project.image), alt: title } : null;
 
               return (
                 <article className="project-item" key={project.id || project._id || title}>
