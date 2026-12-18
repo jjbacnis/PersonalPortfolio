@@ -21,3 +21,8 @@ edited or deleted by an admin; creator ownership cannot be inferred retroactivel
 During local development, the Vite server proxies `/api` requests to `http://localhost:3000`.
 Production builds use `VITE_API_URL` when the API is hosted on a different origin.
 
+## Project image uploads
+
+The Projects form in the Admin Dashboard accepts either an image link or an uploaded file. Uploads go to `POST /api/images` (multipart field `image`, requires `Authorization: Bearer <token>`). The API accepts JPG, PNG, WebP or GIF files up to 5 MB, checks the file's real contents (not just its extension), fixes rotation, scales the longest side down to 1600 px, strips EXIF metadata, converts it to WebP, and stores it in MongoDB's `images` collection. The project's `image` field then holds the relative path `/api/images/<id>`, which is served publicly with long-lived cache headers.
+
+Images are stored in the database rather than on disk because hosts like Render use an ephemeral filesystem. When a project's image is replaced or removed, or the project is deleted, its uploaded image is deleted too. Pasted external links are left untouched.

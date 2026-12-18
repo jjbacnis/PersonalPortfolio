@@ -1465,3 +1465,88 @@ footer a:hover {
     transform: none;
   }
 }
+/* ---------- Image upload field (Admin dashboard) ---------- */
+.image-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.image-upload-pick {
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+}
+
+.image-upload-pick.is-busy {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* Visually hidden but still keyboard-focusable and announced by screen readers. */
+.image-upload-input {
+  position: absolute;
+  inset: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.image-upload-pick:focus-within {
+  outline: 3px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+.image-upload-or {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.image-upload-error {
+  margin: 0.5rem 0 0;
+  color: #b91c1c;
+  font-size: 0.9rem;
+}
+
+:root[data-theme='dark'] .image-upload-error {
+  color: #fca5a5;
+}
+
+.image-upload-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.image-upload-preview .image-upload-remove {
+  margin: 0;
+}
+
+.image-upload-preview img {
+  width: 100%;
+  max-width: 280px;
+  max-height: 200px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-thumb {
+  display: block;
+  width: 72px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+}
+
+.admin-form-actions .btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
